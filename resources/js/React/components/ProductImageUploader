@@ -1,0 +1,90 @@
+import React, { useState, forwardRef, useImperativeHandle } from "react";
+
+interface ProductImageUploaderProps {
+  productModel: {
+    id: number;
+    name: string;
+  };
+}
+
+export interface ProductImageUploaderRef {
+  enabled: () => void;
+  disabled: () => void;
+}
+
+const ProductImageUploader = forwardRef<ProductImageUploaderRef, ProductImageUploaderProps>(
+  ({ productModel }, ref) => {
+    const [isEnabled, setIsEnabled] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
+    const [message, setMessage] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    useImperativeHandle(ref, () => ({
+      enabled: () => setIsEnabled(true),
+      disabled: () => setIsEnabled(false),
+    }));
+
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (!file || !productModel?.id) return;
+
+      setIsLoading(true);
+      setMessage(null);
+      setError(null);
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        const response = await fetch(`/api/products/${productModel.id}/image`, {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) throw new Error("Erro no upload da imagem");
+
+        setMessage("Imagem enviada com sucesso!");
+      } catch (err) {
+        setError("Falha ao enviar imagem. Tente novamente.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    return (
+      <div className="card p-3 mt-3">
+        <h5 className="card-title">Upload de Imagem para: {productModel.name}</h5>
+
+        {!isEnabled && (
+          <div className="alert alert-secondary" role="alert">
+            Upload desabilitado
+          </div>
+        )}
+
+        {message && (
+          <div className="alert alert-success" role="alert">
+            {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="alert alert-danger" role="alert">
+            {error}
+          </div>
+        )}
+
+        <input
+          type="file"
+          className="form-control"
+          accept="image/*"
+          onChange={handleFileChange}
+          disabled={!isEnabled || isLoading}
+        />
+
+        {isLoading && <div className="mt-2 spinner-border text-primary" role="status"></div>}
+      </div>
+    );
+  }
+);
+
+export default ProductImageUploader;

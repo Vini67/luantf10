@@ -1,0 +1,10 @@
+{
+  "development": {
+    "username": "postgres",
+    "password": "postgres",
+    "database": "postgres",
+    "host": "postgres-container",
+    "dialect": "postgres",
+    "port": 5432
+  }
+}
